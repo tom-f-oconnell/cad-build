@@ -6,4 +6,5 @@
 * :mod:`cad_build.geom`: geometry helpers, and ``cached_part``.
 * :mod:`cad_build.checks`: solid, overlap, mesh and overhang checks, and STL.
 * :mod:`cad_build.threemf`: PrusaSlicer print plates.
+* :mod:`cad_build.flat`: flat parts for a laser cutter, as solids and as SVG.
 """

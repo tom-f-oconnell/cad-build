@@ -11,7 +11,7 @@ import functools
 import inspect
 import math
 
-from build123d import Axis, Box, Cylinder, Location, Plane, Polygon, Pos, Rot, extrude, revolve
+from build123d import Align, Axis, Box, Compound, Cylinder, Location, Plane, Polygon, Pos, Rot, Sphere, extrude, revolve
 
 Pt = tuple[float, float]
 
@@ -153,6 +153,21 @@ def teardrop_x(r, x0, x1, y=0.0, z=0.0, peak=1.0):
     k = r / math.sqrt(2)
     roof = prism_yz([(y + k, z + peak * k), (y, z + peak * r * math.sqrt(2)), (y - k, z + peak * k)], x0, x1)
     return cyl_x(r, x0, x1, y, z) + roof
+
+
+def rod(a, b, r):
+    """Round bar of radius ``r`` from point ``a`` to point ``b``, in any direction."""
+    d = tuple(q - p for p, q in zip(a, b))
+    return Plane(origin=tuple(a), z_dir=d) * Cylinder(r, math.dist(a, b), align=(Align.CENTER, Align.CENTER, Align.MIN))
+
+
+def bent_rod(points, r):
+    """Round bar through ``points`` in straight pieces, with a ball at each bend: a tube or a wire, drawn simply.
+
+    The pieces are separate solids in one compound, not fused: a bar that
+    comes back on itself, or several that touch, cannot fail to fuse."""
+    points = [tuple(p) for p in points]
+    return Compound(children=[rod(a, b, r) for a, b in zip(points, points[1:])] + [Pos(*p) * Sphere(r) for p in points[1:-1]])
 
 
 def arc_pts(cx, cy, r, a0, a1, n=None) -> list[Pt]:

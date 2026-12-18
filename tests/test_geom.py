@@ -7,7 +7,7 @@ import pytest
 
 from cad_build import checks, threemf
 from cad_build.geom import (
-    arc_pts, box, cached_part, cyl_x, cyl_y, cyl_z, hex_x, hex_y, hex_z, prism_xy, prism_xz, prism_yz, revolve_rz, teardrop_x, to_print,
+    arc_pts, bent_rod, box, cached_part, cyl_x, cyl_y, cyl_z, hex_x, hex_y, hex_z, prism_xy, prism_xz, prism_yz, revolve_rz, rod, teardrop_x, to_print,
 )
 
 Placed = namedtuple("Placed", "name shape")
@@ -106,3 +106,17 @@ def test_stl_and_3mf(tmp_path):
         config = z.read("Metadata/Slic3r_PE_model.config").decode()
     assert model.count("<item ") == 2 and model.count("<object ") == 1
     assert "a &amp; b" in config and "brim_width" in config
+
+
+def test_rod_goes_from_one_point_to_the_other():
+    assert extent(rod((1, 2, 3), (1, 2, 13), 0.5)) == (0.5, 1.5, 1.5, 2.5, 3, 13)
+    assert extent(rod((0, 0, 0), (-10, 0, 0), 2)) == (-10, 0, -2, 2, -2, 2)
+    slanted = rod((0, 0, 0), (30, 40, 0), 1)
+    assert slanted.volume == pytest.approx(math.pi * 50, rel=1e-6)
+
+
+def test_bent_rod_is_separate_pieces_with_balls_at_the_bends():
+    bar = bent_rod([(0, 0, 0), (0, 0, 10), (20, 0, 10), (20, 0, 10.5)], 1.0)
+    assert len(bar.solids()) == 3 + 2
+    assert extent(bar) == (-1, 21, -1, 1, 0, 11)
+    assert len(bent_rod([(0, 0, 0), (5, 0, 0)], 1.0).solids()) == 1
